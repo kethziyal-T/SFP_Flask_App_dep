@@ -1,61 +1,625 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Sensor Fault Prediction Dashboard</title>
-    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
-    <link href="https://googleapis.com" rel="stylesheet">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0a1220">
+<title>Sentinel | Random Forest Sensor Fault Prediction</title>
+
+<style>
+:root {
+    color-scheme: dark;
+    --bg: #0a1220;
+    --panel: #111f32;
+    --line: #29415b;
+    --text: #eff6ff;
+    --muted: #9cb1c9;
+    --mint: #54e2c2;
+    --blue: #82aaff;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    background: radial-gradient(
+        900px 520px at 90% -10%,
+        #1a405b 0,
+        transparent 65%
+    ), var(--bg);
+    color: var(--text);
+    font: 15px/1.55 Inter, system-ui, sans-serif;
+}
+
+.shell {
+    width: min(1120px, calc(100% - 40px));
+    margin: auto;
+}
+
+header {
+    height: 80px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid #ffffff10;
+}
+
+.brand {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    font-weight: 850;
+}
+
+.logo {
+    width: 42px;
+    height: 42px;
+    border-radius: 14px;
+    background: linear-gradient(135deg, var(--mint), #8ab7ff);
+    display: grid;
+    place-items: center;
+    color: #071521;
+}
+
+.sub {
+    display: block;
+    font-size: 10px;
+    letter-spacing: .13em;
+    color: var(--muted);
+    text-transform: uppercase;
+    font-weight: 650;
+}
+
+.status {
+    font-size: 12px;
+    color: #c0d1e4;
+}
+
+.status i {
+    display: inline-block;
+    width: 7px;
+    height: 7px;
+    background: var(--mint);
+    border-radius: 50%;
+    margin-right: 8px;
+    box-shadow: 0 0 12px var(--mint);
+}
+
+.hero {
+    display: grid;
+    grid-template-columns: 1.05fr .95fr;
+    gap: 38px;
+    align-items: center;
+    padding: 48px 0 32px;
+}
+
+.eyebrow {
+    font-size: 11px;
+    letter-spacing: .16em;
+    text-transform: uppercase;
+    color: var(--mint);
+    font-weight: 800;
+}
+
+h1 {
+    font-size: clamp(40px, 5.4vw, 66px);
+    line-height: 1.04;
+    letter-spacing: -.055em;
+    margin: 15px 0;
+}
+
+h1 em {
+    font-style: normal;
+    color: var(--mint);
+}
+
+.intro {
+    color: var(--muted);
+    max-width: 550px;
+    font-size: 16px;
+}
+
+.chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 22px;
+}
+
+.chip {
+    font-size: 11px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    padding: 7px 11px;
+    color: #c4d5e8;
+}
+
+.illustration {
+    min-height: 300px;
+    border: 1px solid #2a4b63;
+    border-radius: 26px;
+    background: linear-gradient(145deg, #17354a, #101a2b 72%);
+    display: grid;
+    place-items: center;
+    position: relative;
+    overflow: hidden;
+}
+
+.illustration:before,
+.illustration:after {
+    content: "";
+    position: absolute;
+    border: 1px solid #56e2c222;
+    border-radius: 50%;
+    width: 310px;
+    height: 310px;
+}
+
+.illustration:after {
+    width: 430px;
+    height: 430px;
+}
+
+.art-tag,
+.art-caption {
+    position: absolute;
+    z-index: 2;
+    font-size: 10px;
+    letter-spacing: .13em;
+    text-transform: uppercase;
+}
+
+.art-tag {
+    right: 16px;
+    top: 16px;
+    border: 1px solid #54e2c244;
+    border-radius: 99px;
+    padding: 7px 10px;
+    color: var(--mint);
+    background: #0b1929;
+}
+
+.art-caption {
+    bottom: 18px;
+    left: 20px;
+    color: #a7bfd5;
+}
+
+.heading {
+    margin: 14px 0;
+}
+
+.heading h2 {
+    font-size: 22px;
+    margin: 0;
+    letter-spacing: -.03em;
+}
+
+.heading p {
+    margin: 4px 0 0;
+    color: var(--muted);
+    font-size: 13px;
+}
+
+.error-message {
+    margin: 0 0 18px;
+    padding: 12px 14px;
+    border: 1px solid #ff7f8c66;
+    border-radius: 12px;
+    background: #ff7f8c12;
+    color: #ffd4d8;
+    font-size: 13px;
+}
+
+.card {
+    border: 1px solid var(--line);
+    border-radius: 23px;
+    padding: 27px;
+    background: linear-gradient(150deg, #14243a, #0f1a2b);
+    box-shadow: 0 24px 70px #0002;
+}
+
+.card-top {
+    display: flex;
+    justify-content: space-between;
+    gap: 15px;
+    margin-bottom: 20px;
+}
+
+.card-top strong {
+    font-size: 14px;
+}
+
+.card-top span {
+    font-size: 12px;
+    color: var(--muted);
+}
+
+form {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+}
+
+.field {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.field label {
+    font-size: 12px;
+    font-weight: 700;
+    color: #cbd9e9;
+}
+
+.unit {
+    font-weight: 500;
+    color: #8199b4;
+}
+
+input {
+    width: 100%;
+    background: #0a1525;
+    color: var(--text);
+    border: 1px solid #2b425e;
+    border-radius: 12px;
+    padding: 14px 15px;
+    font: inherit;
+    outline: none;
+}
+
+input::placeholder {
+    color: #607994;
+}
+
+input:focus {
+    border-color: var(--mint);
+    box-shadow: 0 0 0 3px #54e2c21a;
+}
+
+button {
+    grid-column: 1 / -1;
+    border: 0;
+    border-radius: 13px;
+    padding: 15px;
+    background: linear-gradient(100deg, #54e2c2, #8ab7ff);
+    color: #071521;
+    font-size: 14px;
+    font-weight: 850;
+    cursor: pointer;
+    transition: transform .18s, filter .18s;
+}
+
+button:hover {
+    transform: translateY(-2px);
+    filter: brightness(1.06);
+}
+
+.hint {
+    grid-column: 1 / -1;
+    text-align: center;
+    color: #7e95ae;
+    font-size: 11px;
+    margin: -5px 0 0;
+}
+
+.features {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+    margin-top: 15px;
+}
+
+.feature {
+    padding: 16px;
+    border: 1px solid #20354d;
+    border-radius: 15px;
+    background: #0e1929;
+}
+
+.feature b {
+    display: block;
+    font-size: 12px;
+}
+
+.feature span {
+    display: block;
+    color: var(--muted);
+    font-size: 11px;
+    margin-top: 4px;
+}
+
+footer {
+    padding: 28px 0 36px;
+    color: #70869f;
+    font-size: 11px;
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+}
+
+@media(max-width:800px) {
+    .hero {
+        grid-template-columns: 1fr;
+        gap: 24px;
+    }
+
+    .illustration {
+        min-height: 260px;
+    }
+
+    .features {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media(max-width:560px) {
+    .shell {
+        width: calc(100% - 28px);
+    }
+
+    header {
+        height: 70px;
+    }
+
+    .status {
+        font-size: 0;
+    }
+
+    .card {
+        padding: 20px;
+    }
+
+    .card-top {
+        flex-direction: column;
+    }
+
+    form {
+        grid-template-columns: 1fr;
+    }
+
+    button,
+    .hint {
+        grid-column: 1;
+    }
+
+    footer {
+        flex-direction: column;
+    }
+}
+</style>
 </head>
+
 <body>
-    <div class="container">
-        <!-- Dashboard Header -->
-        <header class="dashboard-header">
-            <!-- Embedded Industry Vector SVG Icon -->
-            <div class="logo-area">
-                <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="#3b82f6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                    <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path>
-                    <polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline>
-                    <line x1="12" y1="22.08" x2="12" y2="12"></line>
-                </svg>
-            </div>
-            <h1>Sensor Fault Prediction</h1>
-            <p class="subtitle">Embedded AI-SFP Diagnostic Center</p>
-        </header>
+<div class="shell">
 
-        <!-- Main Diagnostic Card -->
-        <main class="card">
-            <form action="/predict" method="POST">
-                <div class="form-grid">
-                    <div class="form-group">
-                        <label for="Operational_Hours">Operational Hours (hrs)</label>
-                        <input type="number" id="Operational_Hours" name="Operational_Hours" step="any" placeholder="e.g., 94006" required>
-                    </div>
+<header>
+    <a class="brand" href="/">
+        <span class="logo" aria-hidden="true">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+                <path d="M3 12h4l2-6 4 12 2-6h6"
+                    stroke="currentColor"
+                    stroke-width="2.2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"/>
+            </svg>
+        </span>
 
-                    <div class="form-group">
-                        <label for="Temperature_C">Temperature (°C)</label>
-                        <input type="number" id="Temperature_C" name="Temperature_C" step="any" placeholder="e.g., 49.63" required>
-                    </div>
+        <span>
+            Sentinel
+            <span class="sub">Predictive maintenance</span>
+        </span>
+    </a>
 
-                    <div class="form-group">
-                        <label for="Vibration_mms">Vibration Profile (mm/s)</label>
-                        <input type="number" id="Vibration_mms" name="Vibration_mms" step="any" placeholder="e.g., 23.78" required>
-                    </div>
+    <span class="status">
+        <i></i>Random Forest · Fault prediction
+    </span>
+</header>
 
-                    <div class="form-group">
-                        <label for="Oil_Level_pct">Oil Level Indicator (%)</label>
-                        <input type="number" id="Oil_Level_pct" name="Oil_Level_pct" step="any" min="0" max="100" placeholder="e.g., 42.96" required>
-                    </div>
-                </div>
+<main>
 
-                <div class="form-group full-width">
-                    <label for="Remaining_Useful_Life_days">Remaining Useful Life (days)</label>
-                    <input type="number" id="Remaining_Useful_Life_days" name="Remaining_Useful_Life_days" step="any" placeholder="e.g., 0" required>
-                </div>
+<section class="hero">
 
-                <button type="submit" class="btn btn-submit">Run Real-time Analysis</button>
-            </form>
-        </main>
+    <div>
+        <div class="eyebrow">Machine intelligence</div>
+
+        <h1>
+            Know the risk.<br>
+            <em>Protect uptime.</em>
+        </h1>
+
+        <p class="intro">
+            Estimate the likelihood of a machine failure within
+            the next 7 days using its latest sensor readings.
+            Get a clear prediction to support maintenance planning.
+        </p>
+
+        <div class="chips">
+            <span class="chip">7-day outlook</span>
+            <span class="chip">4 sensor inputs</span>
+            <span class="chip">Random Forest model</span>
+        </div>
     </div>
+
+    <div class="illustration"
+         role="img"
+         aria-label="Industrial sensor illustration with waveform">
+
+        <span class="art-tag">● Model interface</span>
+
+        <svg viewBox="0 0 440 280"
+             width="100%"
+             style="max-width:440px;position:relative;z-index:1"
+             aria-hidden="true">
+
+            <defs>
+                <linearGradient id="wave" x1="0" y1="0" x2="1" y2="0">
+                    <stop stop-color="#54e2c2" stop-opacity=".1"/>
+                    <stop offset=".5" stop-color="#54e2c2"/>
+                    <stop offset="1" stop-color="#82aaff" stop-opacity=".2"/>
+                </linearGradient>
+            </defs>
+
+            <g stroke="#36536e" opacity=".55">
+                <path d="M25 45H415M25 85H415M25 125H415M25 165H415M25 205H415M25 245H415"/>
+                <path d="M65 25V255M115 25V255M165 25V255M215 25V255M265 25V255M315 25V255M365 25V255"/>
+            </g>
+
+            <path d="M15 145h60l18-25 22 52 25-90 25 76 23-33h55l22-20 20 42h145"
+                stroke="url(#wave)"
+                stroke-width="3"
+                fill="none"
+                stroke-linecap="round"
+                stroke-linejoin="round"/>
+
+            <g transform="translate(160 55)">
+                <rect width="120" height="170" rx="20"
+                    fill="#0b1728" stroke="#55748f" stroke-width="2"/>
+
+                <rect x="14" y="14" width="92" height="104" rx="13"
+                    fill="#142d43" stroke="#2e5069"/>
+
+                <circle cx="60" cy="62" r="30"
+                    fill="#0b1b2c" stroke="#54e2c2" stroke-width="2"/>
+
+                <circle cx="60" cy="62" r="8" fill="#54e2c2"/>
+
+                <path d="M60 38v15m0 18v15M36 62h15m18 0h15"
+                    stroke="#54e2c2"
+                    stroke-width="2"
+                    stroke-linecap="round"/>
+
+                <rect x="24" y="132" width="72" height="8" rx="4" fill="#29445d"/>
+                <rect x="24" y="132" width="51" height="8" rx="4" fill="#54e2c2"/>
+
+                <path d="M22 170v13m76-13v13"
+                    stroke="#67859e"
+                    stroke-width="5"
+                    stroke-linecap="round"/>
+            </g>
+
+            <circle cx="337" cy="70" r="5" fill="#54e2c2"/>
+            <circle cx="337" cy="70" r="14"
+                stroke="#54e2c2" stroke-opacity=".4"/>
+        </svg>
+
+        <span class="art-caption">
+            Sensor signals · Predictive insights
+        </span>
+    </div>
+
+</section>
+
+<div class="heading">
+    <h2>Enter sensor readings</h2>
+    <p>Use the latest values recorded for your machine.</p>
+</div>
+
+<section class="card">
+
+    <div class="card-top">
+        <strong>Machine input parameters</strong>
+        <span>All fields required</span>
+    </div>
+
+    {% if error_message %}
+    <div class="error-message" role="alert">
+        {{ error_message }}
+    </div>
+    {% endif %}
+
+    <form action="/predict" method="post">
+
+        <div class="field">
+            <label for="hours">
+                Operational hours <span class="unit">· h</span>
+            </label>
+            <input id="hours"
+                   name="Operational_Hours"
+                   type="number"
+                   min="0"
+                   step="any"
+                   placeholder="e.g. 81769"
+                   required>
+        </div>
+
+        <div class="field">
+            <label for="temp">
+                Temperature <span class="unit">· °C</span>
+            </label>
+            <input id="temp"
+                   name="Temperature_C"
+                   type="number"
+                   step="any"
+                   placeholder="e.g. 90.43"
+                   required>
+        </div>
+
+        <div class="field">
+            <label for="vibration">
+                Vibration <span class="unit">· mm/s</span>
+            </label>
+            <input id="vibration"
+                   name="Vibration_mms"
+                   type="number"
+                   min="0"
+                   step="any"
+                   placeholder="e.g. 12.78"
+                   required>
+        </div>
+
+        <div class="field">
+            <label for="oil">
+                Oil level <span class="unit">· %</span>
+            </label>
+            <input id="oil"
+                   name="Oil_Level_pct"
+                   type="number"
+                   min="0"
+                   max="100"
+                   step="any"
+                   placeholder="e.g. 36.76"
+                   required>
+        </div>
+
+        <button type="submit">
+            Predict machine health →
+        </button>
+
+        <p class="hint">
+            Uses your trained Random Forest pipeline and saved decision threshold.
+        </p>
+
+    </form>
+</section>
+
+<div class="features">
+    <div class="feature">
+        <b>Sensor-based</b>
+        <span>Uses the four features from your dataset.</span>
+    </div>
+
+    <div class="feature">
+        <b>Model-driven</b>
+        <span>Connected to your trained Random Forest classifier.</span>
+    </div>
+
+    <div class="feature">
+        <b>Decision support</b>
+        <span>Review risk alongside maintenance checks.</span>
+    </div>
+</div>
+
+</main>
+
+<footer>
+    <span>Sentinel · Sensor Fault Prediction</span>
+    <span>AI-assisted estimate · Follow approved maintenance procedures</span>
+</footer>
+
+</div>
 </body>
 </html>
