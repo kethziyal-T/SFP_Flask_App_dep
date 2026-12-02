@@ -1,45 +1,575 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Diagnostic Results</title>
-    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
-    <link href="https://googleapis.com" rel="stylesheet">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0a1220">
+
+<title>Prediction Result | Sentinel</title>
+
+<style>
+:root {
+    color-scheme: dark;
+    --bg: #0a1220;
+    --line: #29415b;
+    --text: #eff6ff;
+    --muted: #9cb1c9;
+    --mint: #54e2c2;
+    --blue: #82aaff;
+    --red: #ff7f8c;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    background: radial-gradient(
+        900px 520px at 90% -10%,
+        #1a405b 0,
+        transparent 65%
+    ), var(--bg);
+
+    color: var(--text);
+    font: 15px/1.55 Inter, system-ui, sans-serif;
+}
+
+.shell {
+    width: min(1100px, calc(100% - 40px));
+    margin: auto;
+}
+
+header {
+    height: 80px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid #ffffff10;
+    margin-bottom: 40px;
+}
+
+.brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-weight: 850;
+}
+
+.logo {
+    width: 42px;
+    height: 42px;
+    border-radius: 14px;
+    background: linear-gradient(135deg, var(--mint), #8ab7ff);
+    display: grid;
+    place-items: center;
+    color: #071521;
+}
+
+.sub {
+    display: block;
+    font-size: 10px;
+    letter-spacing: .13em;
+    color: var(--muted);
+    text-transform: uppercase;
+    font-weight: 650;
+}
+
+.back {
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    padding: 9px 13px;
+    color: #c8d8e9;
+    font-size: 12px;
+}
+
+.eyebrow {
+    color: var(--mint);
+    font-size: 11px;
+    letter-spacing: .16em;
+    text-transform: uppercase;
+    font-weight: 800;
+}
+
+h1 {
+    font-size: clamp(36px, 4.8vw, 58px);
+    line-height: 1.04;
+    letter-spacing: -.05em;
+    margin: 12px 0;
+}
+
+.lead {
+    color: var(--muted);
+    margin: 0 0 25px;
+}
+
+.grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 17px;
+}
+
+.card {
+    border: 1px solid var(--line);
+    border-radius: 24px;
+    padding: 26px;
+    background: linear-gradient(150deg, #14243a, #0f1a2b);
+    box-shadow: 0 24px 70px #0002;
+}
+
+.result {
+    position: relative;
+    overflow: hidden;
+}
+
+.result:after {
+    content: "";
+    position: absolute;
+    right: -90px;
+    top: -110px;
+    width: 260px;
+    height: 260px;
+    border: 1px solid #54e2c21b;
+    border-radius: 50%;
+    box-shadow: 0 0 0 35px #54e2c308,
+                0 0 0 70px #54e2c305;
+    pointer-events: none;
+}
+
+.status {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    font-weight: 800;
+    font-size: 14px;
+    position: relative;
+    z-index: 1;
+}
+
+.symbol {
+    width: 36px;
+    height: 36px;
+    display: grid;
+    place-items: center;
+    border-radius: 12px;
+    background: #54e2c318;
+    color: var(--mint);
+    font-size: 19px;
+}
+
+.status.danger {
+    color: #ffd4d8;
+}
+
+.status.danger .symbol {
+    background: #ff7f8c1a;
+    color: var(--red);
+}
+
+.label {
+    color: var(--muted);
+    font-size: 12px;
+    margin: 23px 0 4px;
+}
+
+.metric {
+    display: flex;
+    align-items: baseline;
+    gap: 7px;
+    position: relative;
+    z-index: 1;
+}
+
+.metric strong {
+    font-size: clamp(48px, 6vw, 72px);
+    line-height: 1;
+    letter-spacing: -.06em;
+    font-variant-numeric: tabular-nums;
+}
+
+.metric small {
+    font-size: .45em;
+    letter-spacing: 0;
+}
+
+.metric span {
+    color: var(--muted);
+    font-size: 13px;
+}
+
+.bar {
+    height: 10px;
+    border-radius: 99px;
+    background: #26384e;
+    overflow: hidden;
+    margin: 22px 0 9px;
+    position: relative;
+    z-index: 1;
+}
+
+.fill {
+    height: 100%;
+    width: {{ risk_percent }}%;
+    border-radius: inherit;
+    background: linear-gradient(90deg, #54e2c2, #82aaff);
+}
+
+.danger .fill {
+    background: linear-gradient(90deg, #ffbd76, #ff7f8c);
+}
+
+.bar-caption {
+    display: flex;
+    justify-content: space-between;
+    color: #7f95ae;
+    font-size: 11px;
+}
+
+.callout {
+    position: relative;
+    z-index: 1;
+    margin-top: 22px;
+    padding: 15px;
+    border: 1px solid #2a405a;
+    border-radius: 14px;
+    background: #0b1626;
+    color: #b8c9dc;
+    font-size: 12px;
+}
+
+.card h2 {
+    font-size: 18px;
+    margin: 0 0 4px;
+}
+
+.muted {
+    color: var(--muted);
+    font-size: 12px;
+    margin: 0 0 19px;
+}
+
+.readings {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+}
+
+.reading {
+    padding: 14px;
+    border: 1px solid #253a53;
+    border-radius: 14px;
+    background: #0b1626;
+    min-width: 0;
+}
+
+.reading span {
+    display: block;
+    color: var(--muted);
+    font-size: 11px;
+    margin-bottom: 6px;
+}
+
+.reading strong {
+    font-size: 18px;
+    overflow-wrap: anywhere;
+    font-variant-numeric: tabular-nums;
+}
+
+.reading small {
+    font-size: 11px;
+    color: #8ba2bc;
+    font-weight: 500;
+}
+
+.meta {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-top: 12px;
+}
+
+.meta div {
+    background: #0e1a2a;
+    border-radius: 12px;
+    padding: 12px;
+}
+
+.meta span {
+    display: block;
+    color: var(--muted);
+    font-size: 10px;
+}
+
+.meta strong {
+    font-size: 13px;
+}
+
+.actions {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-top: 19px;
+}
+
+.btn {
+    display: inline-flex;
+    justify-content: center;
+    align-items: center;
+    padding: 12px 15px;
+    border-radius: 12px;
+    font-size: 12px;
+    font-weight: 800;
+    text-decoration: none;
+}
+
+.primary {
+    background: linear-gradient(100deg, #54e2c2, #8ab7ff);
+    color: #071521;
+}
+
+.secondary {
+    border: 1px solid var(--line);
+    color: #d5e2f1;
+}
+
+footer {
+    padding: 27px 0 38px;
+    color: #70869f;
+    font-size: 11px;
+}
+
+@media(max-width:780px) {
+    .grid {
+        grid-template-columns: 1fr;
+    }
+
+    header {
+        margin-bottom: 30px;
+    }
+}
+
+@media(max-width:540px) {
+    .shell {
+        width: calc(100% - 28px);
+    }
+
+    header {
+        height: 70px;
+    }
+
+    .card {
+        padding: 20px;
+    }
+
+    .back {
+        font-size: 0;
+    }
+
+    .back:after {
+        content: "← Back";
+        font-size: 12px;
+    }
+
+    .meta {
+        grid-template-columns: 1fr;
+    }
+}
+</style>
 </head>
+
 <body>
-    <div class="container">
-        <header class="dashboard-header">
-            <h1>Diagnostic Output</h1>
-            <p class="subtitle">System anomaly assessment results</p>
-        </header>
+<div class="shell">
 
-        <!-- Result Card with Conditional Dynamic Alert Status Blocks -->
-        <main class="card result-card">
-            <div class="alert {{ alert_type }}">
-                <div class="status-graphic">
-                    {% if alert_type == 'healthy-alert' %}
-                        <!-- Embedded Healthy System SVG Block -->
-                        <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="#10b981" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                            <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
-                            <polyline points="22 4 12 14.01 9 11.01"></polyline>
-                        </svg>
-                    {% else %}
-                        <!-- Embedded Fault Alert SVG Block -->
-                        <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="#ef4444" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                            <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
-                            <line x1="12" y1="9" x2="12" y2="13"></line>
-                            <line x1="12" y1="17" x2="12.01" y2="17"></line>
-                        </svg>
-                    {% endif %}
-                </div>
-                <h2>{{ prediction_text }}</h2>
-            </div>
+<header>
+    <a class="brand" href="/">
+        <span class="logo" aria-hidden="true">⌁</span>
+        <span>
+            Sentinel
+            <span class="sub">Predictive maintenance</span>
+        </span>
+    </a>
 
-            <div class="action-footer">
-                <a href="/" class="btn btn-secondary">Return to Diagnostics</a>
-            </div>
-        </main>
+    <a class="back" href="/">
+        ← New prediction
+    </a>
+</header>
+
+{% set risk_percent = (probability * 100)|round(1) %}
+
+<main>
+
+<div class="eyebrow">
+    Analysis complete · 7-day outlook
+</div>
+
+<h1>
+    Machine health<br>
+    prediction
+</h1>
+
+<p class="lead">
+    Your sensor readings have been evaluated
+    by the trained Random Forest model.
+</p>
+
+<section class="grid">
+
+    <!-- Prediction result card -->
+
+    <div class="card result">
+
+        <div class="status {% if prediction == 1 %}danger{% endif %}">
+
+            <span class="symbol" aria-hidden="true">
+                {% if prediction == 1 %}
+                    ⚠
+                {% else %}
+                    ✓
+                {% endif %}
+            </span>
+
+            <span>
+                {% if prediction == 1 %}
+                    Potential failure detected
+                {% else %}
+                    No failure predicted
+                {% endif %}
+            </span>
+
+        </div>
+
+        <p class="label">
+            Estimated failure probability
+        </p>
+
+        <div class="metric">
+            <strong>
+                {{ risk_percent }}<small>%</small>
+            </strong>
+            <span>within 7 days</span>
+        </div>
+
+        <div class="bar"
+             role="img"
+             aria-label="Failure probability {{ risk_percent }} percent">
+
+            <div class="fill"></div>
+
+        </div>
+
+        <div class="bar-caption">
+            <span>Lower likelihood</span>
+            <span>Higher likelihood</span>
+        </div>
+
+        <div class="callout">
+
+            {% if prediction == 1 %}
+
+                The estimated probability meets or exceeds
+                the model's decision threshold.
+                Consider reviewing the machine and following
+                your maintenance procedure.
+
+            {% else %}
+
+                The estimated probability is below the
+                model's decision threshold.
+                Continue routine monitoring and follow
+                your maintenance procedure.
+
+            {% endif %}
+
+        </div>
+
     </div>
+
+
+    <!-- Sensor input summary -->
+
+    <div class="card">
+
+        <h2>Sensor reading summary</h2>
+
+        <p class="muted">
+            Input values used for this prediction
+        </p>
+
+        <div class="readings">
+
+            <div class="reading">
+                <span>Operational hours</span>
+                <strong>
+                    {{ sensor_data["Operational_Hours"] }}
+                </strong>
+            </div>
+
+            <div class="reading">
+                <span>Temperature</span>
+                <strong>
+                    {{ sensor_data["Temperature_C"] }}
+                    <small>°C</small>
+                </strong>
+            </div>
+
+            <div class="reading">
+                <span>Vibration</span>
+                <strong>
+                    {{ sensor_data["Vibration_mms"] }}
+                    <small>mm/s</small>
+                </strong>
+            </div>
+
+            <div class="reading">
+                <span>Oil level</span>
+                <strong>
+                    {{ sensor_data["Oil_Level_pct"] }}
+                    <small>%</small>
+                </strong>
+            </div>
+
+        </div>
+
+        <div class="meta">
+
+            <div>
+                <span>Decision threshold</span>
+                <strong>
+                    {{ (threshold * 100)|round(1) }}%
+                </strong>
+            </div>
+
+            <div>
+                <span>Classifier</span>
+                <strong>Random Forest</strong>
+            </div>
+
+        </div>
+
+        <div class="actions">
+
+            <a class="btn primary" href="/">
+                Run another prediction →
+            </a>
+
+            <a class="btn secondary" href="/download-results">
+                Export results ↓
+            </a>
+
+        </div>
+
+    </div>
+
+</section>
+
+</main>
+
+<footer>
+    Prediction is a decision-support estimate, not a guarantee.
+    Confirm machine condition through qualified inspection
+    and established maintenance procedures.
+</footer>
+
+</div>
 </body>
 </html>
